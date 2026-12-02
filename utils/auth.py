@@ -185,7 +185,7 @@ def _show_login_page():
                     st.error("❌ Sai tên đăng nhập hoặc mật khẩu!")
 
         st.markdown(
-            '<div class="login-hint">💡 Tài khoản mặc định: <code>admin</code> / <code>admin123</code></div>',
+            '<div class="login-hint">Thông tin đăng nhập được cấp bởi quản trị viên.</div>',
             unsafe_allow_html=True,
         )
 

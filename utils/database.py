@@ -4,7 +4,9 @@ Database layer – Hỗ trợ song song:
   - Option B: PostgreSQL Cloud (Neon.tech / Supabase qua DATABASE_URL)
 """
 import hashlib
+import hmac
 import os
+import secrets
 import sqlite3
 from datetime import datetime
 from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
@@ -183,8 +185,62 @@ def get_conn() -> _DBConn:
     return _DBConn(raw, pg=False)
 
 
+_PASSWORD_ITERATIONS = 600_000
+
+
 def _hash(password: str) -> str:
-    return hashlib.sha256(password.encode("utf-8")).hexdigest()
+    """Salted, deliberately slow password hash; format is versioned for upgrades."""
+    salt = secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, _PASSWORD_ITERATIONS)
+    return f"pbkdf2_sha256${_PASSWORD_ITERATIONS}${salt.hex()}${digest.hex()}"
+
+
+def _verify_password(password: str, encoded: str) -> tuple[bool, bool]:
+    """Return (valid, needs_rehash), also accepting legacy SHA-256 hashes."""
+    if not encoded:
+        return False, False
+    if encoded.startswith("pbkdf2_sha256$"):
+        try:
+            _, rounds, salt_hex, digest_hex = encoded.split("$", 3)
+            rounds = int(rounds)
+            if rounds < 100_000 or rounds > 2_000_000:
+                return False, False
+            actual = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt_hex), rounds)
+            return hmac.compare_digest(actual.hex(), digest_hex), rounds < _PASSWORD_ITERATIONS
+        except (TypeError, ValueError):
+            return False, False
+    legacy = hashlib.sha256(password.encode("utf-8")).hexdigest()
+    return hmac.compare_digest(legacy, encoded), True
+
+
+def _new_admin_password() -> str:
+    """Require an explicit secret in cloud; generate and persist one for local first run."""
+    configured = os.environ.get("ADMIN_INITIAL_PASSWORD", "").strip()
+    if not configured:
+        try:
+            import streamlit as st
+            configured = str(st.secrets.get("ADMIN_INITIAL_PASSWORD", "")).strip()
+        except Exception:
+            configured = ""
+    if configured:
+        if len(configured) < 12:
+            raise RuntimeError("ADMIN_INITIAL_PASSWORD phải dài ít nhất 12 ký tự.")
+        return configured
+    if get_database_url():
+        raise RuntimeError(
+            "Chưa có tài khoản admin. Hãy cấu hình ADMIN_INITIAL_PASSWORD (ít nhất 12 ký tự) "
+            "trong secrets của dịch vụ rồi khởi động lại."
+        )
+    password = secrets.token_urlsafe(24)
+    os.makedirs(DATA_DIR, exist_ok=True)
+    path = os.path.join(DATA_DIR, "admin_initial_password.txt")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(password + "\n")
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+    return password
 
 
 def _schema_statements(pg: bool) -> list[str]:
@@ -345,8 +401,18 @@ def init_db(force: bool = False):
                 INSERT INTO users(username, full_name, password_hash, role)
                 VALUES(?, ?, ?, ?)
                 """,
-                ("admin", "Quản trị viên", _hash("admin123"), "admin"),
+                ("admin", "Quản trị viên", _hash(_new_admin_password()), "admin"),
             )
+            conn.commit()
+        else:
+            admins = conn.execute("SELECT id, password_hash FROM users WHERE role='admin'").fetchall()
+            for admin in admins:
+                valid, legacy = _verify_password("admin123", admin["password_hash"])
+                if valid and legacy:
+                    conn.execute(
+                        "UPDATE users SET password_hash=? WHERE id=?",
+                        (_hash(_new_admin_password()), admin["id"]),
+                    )
             conn.commit()
 
         _INIT_DONE_FOR = db_key
@@ -373,8 +439,13 @@ def get_user_by_username(username: str):
 def verify_login(username: str, password: str):
     """Trả về user dict nếu đúng mật khẩu, ngược lại None"""
     user = get_user_by_username(username)
-    if user and user["password_hash"] == _hash(password):
-        return user
+    if user:
+        valid, needs_rehash = _verify_password(password, user["password_hash"])
+        if valid:
+            if needs_rehash:
+                change_password(user["id"], password)
+                user["password_hash"] = _hash(password)
+            return user
     return None
 
 
@@ -390,6 +461,8 @@ def get_all_users():
 
 
 def add_user(username, full_name, password, role="teacher"):
+    if len(password) < 12:
+        return False, "Mật khẩu phải có ít nhất 12 ký tự."
     conn = get_conn()
     try:
         conn.execute(
@@ -421,6 +494,8 @@ def update_user(user_id, full_name, role, is_active):
 
 
 def change_password(user_id, new_password):
+    if len(new_password) < 12:
+        raise ValueError("Mật khẩu phải có ít nhất 12 ký tự.")
     conn = get_conn()
     try:
         conn.execute(
@@ -1049,7 +1124,7 @@ def replace_all_tables(tables_data: dict):
         if not tables_data.get("users"):
             conn.execute(
                 "INSERT INTO users(username, full_name, password_hash, role) VALUES(?,?,?,?)",
-                ("admin", "Quản trị viên", _hash("admin123"), "admin"),
+                ("admin", "Quản trị viên", _hash(_new_admin_password()), "admin"),
             )
 
         conn.commit()

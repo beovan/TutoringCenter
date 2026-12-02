@@ -53,15 +53,15 @@ with tab_add:
         new_fullname  = c2.text_input("Họ và tên *", placeholder="Nguyễn Thị Hoa")
         new_role      = c1.selectbox("Vai trò", ["teacher", "admin"],
                                       format_func=lambda x: "👩‍🏫 Giáo viên" if x=="teacher" else "🔑 Admin")
-        new_pass      = c2.text_input("Mật khẩu *", type="password", placeholder="Tối thiểu 6 ký tự")
+        new_pass      = c2.text_input("Mật khẩu *", type="password", placeholder="Tối thiểu 12 ký tự")
         new_pass2     = st.text_input("Nhập lại mật khẩu *", type="password")
         submitted = st.form_submit_button("➕ Tạo tài khoản", type="primary", use_container_width=True)
 
     if submitted:
         if not new_username or not new_fullname or not new_pass:
             st.error("⚠️ Điền đầy đủ thông tin!")
-        elif len(new_pass) < 6:
-            st.error("⚠️ Mật khẩu tối thiểu 6 ký tự!")
+        elif len(new_pass) < 12:
+            st.error("⚠️ Mật khẩu tối thiểu 12 ký tự!")
         elif new_pass != new_pass2:
             st.error("⚠️ Mật khẩu nhập lại không khớp!")
         else:
@@ -121,11 +121,11 @@ with tab_pwd:
         uid2    = u_opts2[sel_u2]
 
         with st.form("change_pwd_form", clear_on_submit=True):
-            p1 = st.text_input("Mật khẩu mới *", type="password", placeholder="Tối thiểu 6 ký tự")
+            p1 = st.text_input("Mật khẩu mới *", type="password", placeholder="Tối thiểu 12 ký tự")
             p2 = st.text_input("Nhập lại *", type="password")
             if st.form_submit_button("🔑 Đổi mật khẩu", type="primary", use_container_width=True):
-                if len(p1) < 6:
-                    st.error("Mật khẩu tối thiểu 6 ký tự!")
+                if len(p1) < 12:
+                    st.error("Mật khẩu tối thiểu 12 ký tự!")
                 elif p1 != p2:
                     st.error("Mật khẩu nhập lại không khớp!")
                 else:

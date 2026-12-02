@@ -1,5 +1,6 @@
 # Database local (không push lên GitHub)
 data/
+!data/.gitkeep
 
 # Biến môi trường (chứa password, key)
 .env

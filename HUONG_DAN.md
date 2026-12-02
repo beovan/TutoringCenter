@@ -11,7 +11,9 @@ Double-click vào file: **`CAI_DAT_VA_CHAY.bat`**
 
 App sẽ tự động mở trong trình duyệt tại địa chỉ: http://localhost:8501
 
-- Tài khoản mặc định lần đầu: **`admin`** / **`admin123`** *(hãy đổi mật khẩu trong Quản lý tài khoản)*
+Lần chạy đầu, app tạo mật khẩu admin ngẫu nhiên và lưu tại `data/admin_initial_password.txt`. Đăng nhập với tên **`admin`** và mật khẩu trong file đó, sau đó đổi mật khẩu trong **Quản lý tài khoản**. Không gửi hoặc đăng mật khẩu này công khai.
+
+Hướng dẫn có thể chia sẻ cho người dùng: **[HUONG_DAN_DANG_NHAP.md](HUONG_DAN_DANG_NHAP.md)**.
 
 ---
 
