@@ -10,6 +10,40 @@
 - Phân quyền Admin và Giáo viên; Admin quản lý tài khoản và sao lưu dữ liệu.
 - Chạy local với SQLite hoặc dùng PostgreSQL khi triển khai cloud.
 
+## Ảnh chụp chức năng
+
+Ảnh giao diện được lưu tại [`docs/screenshots/`](docs/screenshots/).
+
+### Tổng quan
+
+![Dashboard tổng quan](docs/screenshots/dashboard.jpg)
+
+### Quản lý lớp và học sinh
+
+![Quản lý lớp học](docs/screenshots/classes.jpg)
+
+![Quản lý học sinh](docs/screenshots/students.jpg)
+
+### Lịch học và điểm danh
+
+![Lịch học](docs/screenshots/schedule.jpg)
+
+![Điểm danh](docs/screenshots/attendance.jpg)
+
+### Học phí và bài tập
+
+![Quản lý học phí](docs/screenshots/fees.jpg)
+
+![Bài tập và kiểm tra](docs/screenshots/assignments.jpg)
+
+### Ghi chú, tài khoản và sao lưu
+
+![Ghi chú học sinh](docs/screenshots/notes.jpg)
+
+![Quản lý tài khoản](docs/screenshots/accounts.jpg)
+
+![Sao lưu và đồng bộ dữ liệu](docs/screenshots/backup.jpg)
+
 ## Chạy trên máy tính local
 
 ### Cài đặt và mở ứng dụng
